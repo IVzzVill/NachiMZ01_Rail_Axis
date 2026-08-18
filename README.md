@@ -1,234 +1,200 @@
-# Integración del riel externo con robot NACHI
+# NACHI Rail Interface — ESP32
 
-## Descripción del proyecto
+Sistema de integración entre un robot industrial NACHI y un riel motorizado controlado mediante ESP32.
 
-El proyecto busca integrar el **riel lineal externo del robot NACHI MZ07** con el controlador del robot, de manera que el movimiento del riel pueda ser solicitado directamente mediante las **entradas y salidas digitales (I/O) del NACHI**.
+El objetivo es permitir que el controlador NACHI envíe comandos discretos a una ESP32, que interpreta dichos comandos mediante una máquina de estados y controla el movimiento del riel a través de un puente H.
 
-El sistema del riel ya cuenta con un **motor DC, puente H y ESP32**, por lo que esta nueva versión no pretende reemplazar el controlador existente. La modificación consiste en agregar una interfaz eléctrica que permita al NACHI enviar comandos al ESP32 de forma segura.
+## Arquitectura
 
-La arquitectura propuesta es:
+NACHI
+  │
+  ├── CMD_A
+  ├── CMD_B
+  └── STB
+       │
+       ▼
+Interfaz eléctrica
+       │
+       ▼
+     ESP32
+       │
+       ▼
+Máquina de estados
+       │
+       ▼
+   Puente H
+       │
+       ▼
+ Motor del riel
 
-**NACHI → I/O digital → relevadores optoaislados → ESP32 → puente H → motor del riel**
+## Comunicación NACHI → ESP32
 
----
+La interfaz utiliza inicialmente tres señales digitales:
 
-# Versión 1 — Sistema original
+| CMD_A | CMD_B | STB | Acción |
+|------:|------:|:---:|--------|
+| 0 | 0 | ↑ | HOME |
+| 0 | 1 | ↑ | MOVE P1 |
+| 1 | 0 | ↑ | MOVE P2 |
+| 1 | 1 | ↑ | MOVE P3 |
 
-La primera versión fue desarrollada para comprobar el funcionamiento independiente del riel.
+`CMD_A` y `CMD_B` seleccionan el comando.
 
-### Hardware
+`STB` indica a la ESP32 cuándo capturar y ejecutar el comando.
 
-* ESP32.
-* Puente H.
-* Motor DC con reducción.
-* Fuente de alimentación.
-* Finales de carrera/sensores instalados en el riel.
-* Botón de paro.
-* Caja existente para la electrónica.
+Las posiciones P1, P2 y P3 son objetivos configurables y no estados independientes de la máquina.
 
-### Funcionamiento
+## Máquina de estados
 
-El ESP32 controla directamente el puente H y, por medio de éste, el sentido de giro del motor.
+La ESP32 utilizará los siguientes estados:
 
-De forma general:
+### INIT
+Inicialización del sistema.
 
-**ESP32 → Puente H → Motor**
+### IDLE
+Sistema listo y esperando un comando.
 
-Esta versión permitió desarrollar y probar inicialmente:
+### HOMING
+Búsqueda de la referencia mecánica HOME.
 
-* Movimiento hacia ambos sentidos.
-* Control del motor desde el ESP32.
-* Uso de los sensores del riel.
-* Paro del movimiento.
-* Lógica básica de control.
+Al finalizar correctamente:
 
-### Limitación de la V1
+    homed = true
 
-El sistema funciona de manera independiente al robot.
+### MOVING
+Movimiento hacia el objetivo seleccionado:
 
-El **NACHI no puede solicitar directamente el movimiento del riel**, por lo que no existe todavía una coordinación automática:
+    target = P1
+    target = P2
+    target = P3
 
-**Robot ↔ Riel**
+### ERROR
+Estado seguro ante una falla, STOP o condición inesperada.
 
----
+Después de una falla:
 
-# Versión 2 — Integración con NACHI
+    homed = false
 
-La V2 mantiene el hardware funcional de la V1 y agrega una interfaz entre el controlador NACHI y el ESP32.
+Por lo tanto, deberá realizarse nuevamente HOME antes de aceptar movimientos que requieran una posición conocida.
 
-El objetivo es evitar modificar innecesariamente el sistema que ya funciona.
+## Hardware
 
-La arquitectura queda:
+### Sistema existente
 
-**Controlador NACHI**
-↓
-**Salidas digitales Y**
-↓
-**Módulo de relevadores optoaislados**
-↓
-**Entradas del ESP32**
-↓
-**Lógica de control existente**
-↓
-**Puente H**
-↓
-**Motor DC**
-↓
-**Riel lineal**
+- Robot industrial NACHI
+- Controlador NACHI
+- ESP32
+- Puente H
+- Motor DC del riel
+- Fuente de alimentación
 
-De esta forma, el NACHI únicamente solicita una acción y el ESP32 continúa siendo responsable del control físico del riel.
+### Interfaz adicional
 
----
+- Módulos de relé de 2 canales, 5 V, LOW trigger
+- Convertidor DC-DC LM2596
+- Caja auxiliar
+- Bornera de 6 posiciones
+- Cable multiconductor blindado de 4 vías, 22 AWG
+- Prensaestopas
+- Ferrules
+- Tornillería
 
-# Hardware agregado en V2
+## I/O identificado en el NACHI
 
-Para realizar la integración se dispone actualmente de:
+Durante la inspección del controlador se identificaron:
 
-* Módulo de relevadores de **2 canales, 5 V, LOW LEVEL TRIGGER y optoacopladores**.
-* Convertidor DC-DC **LM2596**.
-* Caja auxiliar ABS.
-* Cable multiconductor de **4 vías, 22 AWG, con malla, Mylar e hilo dren**.
-* Prensaestopas.
-* Borneras.
-* Cableado, férulas, conectores y tornillería.
+### Entradas digitales
 
-También se adquirieron unidades adicionales del relevador y del LM2596 como repuesto.
+    X0128 – X0135
 
-La electrónica original del ESP32, puente H y motor permanece en su caja actual. La **caja auxiliar** será utilizada principalmente para alojar la interfaz correspondiente a la integración con el NACHI.
+### Salidas digitales
 
----
+    Y0128 – Y0135
 
-# I/O identificadas en el NACHI
+También se identificaron las referencias:
 
-Durante la inspección del controlador se identificó la tarjeta:
+    P1
+    M1
+    I-COM
 
-**NACHI UM378B**
+La integración se realizará desde las borneras disponibles, sin modificar directamente las tarjetas internas del controlador.
 
-También se localizaron las borneras correspondientes a señales de entrada y salida.
+## Firmware
 
-Entre las señales observadas se encuentran:
+El firmware de la ESP32 se dividirá conceptualmente en:
 
-### Entradas
+    IO NACHI
+        ↓
+    Command Decoder
+        ↓
+    State Machine
+        ↓
+    Motion Control
+        ↓
+    H-Bridge
+        ↓
+    Rail Motor
 
-* X0128
-* X0129
-* X0130
-* X0131
-* X0132
-* X0133
-* X0134
-* X0135
+La máquina de estados será independiente del destino solicitado.
 
-### Salidas
+Por ejemplo:
 
-* Y0128
-* Y0129
-* Y0130
-* Y0131
-* Y0132
-* Y0133
-* Y0134
-* Y0135
+    MOVE P1
+    MOVE P2
+    MOVE P3
 
-También se identificaron terminales etiquetadas como:
+utilizan todos el estado `MOVING`; únicamente cambia el valor de `target`.
 
-* **P1**
-* **M1**
-* **I-COM**
+## Estado actual
 
-Desde el teach pendant también se verificó la existencia de los monitores de:
+- [x] Control del motor mediante ESP32
+- [x] Puente H instalado
+- [x] Motor del riel instalado
+- [x] Identificación física del I/O del NACHI
+- [x] Definición de arquitectura de comunicación
+- [x] Definición inicial de comandos
+- [x] Diseño conceptual de máquina de estados
+- [x] Hardware de interfaz adquirido
+- [ ] Montaje de caja auxiliar
+- [ ] Ajuste y prueba del LM2596
+- [ ] Validación de un canal NACHI → ESP32
+- [ ] Validación de los tres canales
+- [ ] Implementación del Command Decoder
+- [ ] Implementación de la máquina de estados
+- [ ] Integración con control del motor
+- [ ] Pruebas HOME
+- [ ] Pruebas P1 / P2 / P3
+- [ ] Pruebas de ERROR y recuperación
 
-* **Input Signal Monitor**
-* **Output Signal Monitor**
+## Próximo objetivo
 
-Esto permitirá comprobar posteriormente el cambio de estado de las señales durante las pruebas.
+Validar eléctricamente un único canal entre el NACHI y la interfaz.
 
----
+Una vez validado:
 
-# Diferencias principales entre V1 y V2
+1. Replicar el circuito para CMD_A, CMD_B y STB.
+2. Verificar lectura desde la ESP32.
+3. Implementar el decodificador de comandos.
+4. Implementar la máquina de estados.
+5. Integrar el control existente del motor.
+6. Realizar pruebas progresivas de HOME y movimiento.
 
-| Característica             | V1           | V2                       |
-| -------------------------- | ------------ | ------------------------ |
-| Control del motor          | ESP32        | ESP32                    |
-| Puente H                   | Sí           | Sí                       |
-| Sensores del riel          | Sí           | Sí                       |
-| Control independiente      | Sí           | Sí                       |
-| Comunicación con NACHI     | No           | Sí                       |
-| Uso de I/O del robot       | No           | Sí                       |
-| Aislamiento entre sistemas | No requerido | Relevadores optoaislados |
-| Caja auxiliar              | No           | Sí                       |
-| Coordinación robot-riel    | No           | Objetivo principal       |
+## Seguridad
 
-La diferencia fundamental es que **la V2 no reemplaza el controlador del riel desarrollado en la V1**.
+- No conectar señales de 24 V directamente a GPIO de la ESP32.
+- Verificar tensiones antes de conectar la electrónica.
+- Realizar las primeras pruebas sin movimiento del riel.
+- Validar individualmente cada canal antes de integrar el sistema completo.
+- Mantener las funciones de seguridad originales del robot independientes de esta interfaz.
 
-La V2 agrega una capa superior de control:
+## Documentación
 
-**V1:**
-`ESP32 → movimiento`
+La documentación técnica del proyecto incluirá:
 
-**V2:**
-`NACHI → orden → ESP32 → movimiento`
-
----
-
-# Trabajo actual
-
-Actualmente **todavía no se ha realizado la conexión eléctrica entre el NACHI y la nueva interfaz**.
-
-Antes de conectar cualquier señal se está caracterizando eléctricamente el I/O del controlador para evitar asumir incorrectamente cómo trabajan sus entradas y salidas.
-
-Las primeras mediciones planeadas son:
-
-1. Medir el voltaje entre **P1 y M1**.
-2. Medir **X0128 respecto a M1**.
-3. Medir **Y0128 respecto a M1**.
-4. Activar una salida desde el NACHI y observar eléctricamente su comportamiento.
-5. Confirmar si las señales trabajan suministrando +24 V o conmutando hacia 0 V.
-
-Una vez confirmado esto se determinará la conexión definitiva hacia el módulo de relevadores.
-
----
-
-# Objetivo inmediato
-
-El siguiente objetivo es realizar una prueba mínima y segura:
-
-**NACHI → una salida digital → un canal del relevador**
-
-Primero se verificará únicamente que:
-
-1. El NACHI pueda cambiar el estado de una salida.
-2. La señal pueda activar correctamente el relevador.
-3. La activación pueda detectarse posteriormente desde el ESP32.
-
-En esta etapa **no es necesario mover el motor**.
-
-Una vez validada esta comunicación se conectará el ESP32 y posteriormente se habilitará el movimiento del riel.
-
----
-
-# Objetivo final
-
-La meta es que un programa del robot pueda solicitar movimientos del riel como parte de una secuencia automática.
-
-Conceptualmente:
-
-**Programa NACHI** ->
-**Activa salida digital** ->
-**Interfaz optoaislada** ->
-**ESP32 detecta comando**->
-**ESP32 ejecuta movimiento**
-->
-**Sensor confirma posición**
-->
-**Sistema continúa secuencia**
-
-Posteriormente se puede implementar comunicación en ambos sentidos, de manera que el ESP32 no sólo reciba comandos del NACHI, sino que también pueda enviar señales de estado como:
-
-* Riel en posición.
-* Movimiento terminado.
-* Límite alcanzado.
-* Sistema listo.
-* Error o condición de seguridad.
-
-El objetivo final es convertir el riel desarrollado originalmente como un sistema independiente en un **subsistema integrado al robot NACHI**, conservando el control existente del ESP32 y utilizando las I/O industriales del robot como interfaz entre ambos sistemas.
+- Diagramas eléctricos
+- Pinout definitivo
+- Máquina de estados
+- Tabla de comandos
+- Fotografías de instalación
+- Procedimiento de pruebas
+- Resultados de validación
