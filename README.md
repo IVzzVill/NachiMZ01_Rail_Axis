@@ -213,18 +213,14 @@ La meta es que un programa del robot pueda solicitar movimientos del riel como p
 
 Conceptualmente:
 
-**Programa NACHI**
-↓
-**Activa salida digital**
-↓
-**Interfaz optoaislada**
-↓
-**ESP32 detecta comando**
-↓
+**Programa NACHI** ->
+**Activa salida digital** ->
+**Interfaz optoaislada** ->
+**ESP32 detecta comando**->
 **ESP32 ejecuta movimiento**
-↓
+->
 **Sensor confirma posición**
-↓
+->
 **Sistema continúa secuencia**
 
 Posteriormente se puede implementar comunicación en ambos sentidos, de manera que el ESP32 no sólo reciba comandos del NACHI, sino que también pueda enviar señales de estado como:
