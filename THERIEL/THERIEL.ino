@@ -235,7 +235,7 @@ void setup() {
     Serial.println("Comandos:");
     Serial.println("  H          -> homing izquierdo");
     Serial.println("  <num>      -> movimiento RELATIVO de <num> ticks (p.ej. -600, 200)");
-    Serial.println("  G <num>    -> ir a posición ABSOLUTA <num> (p.ej. G 0, G 1500)");
+    Serial.println("  G <num>    -> ir a posición ABSOLUTA <num> ticks (p.ej. G 0, G 1500)");
     Serial.println("  C <mm>     -> movimiento RELATIVO por distancia en mm (p.ej. C 900 = +90cm, C -900 = -90cm)");
     Serial.println("Ingrese comando:");
 }
