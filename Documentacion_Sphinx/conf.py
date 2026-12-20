@@ -1,0 +1,9 @@
+project = 'NACHI Rail - Documentación del código'
+author = 'Proyecto NACHI Rail'
+language = 'es'
+extensions = []
+exclude_patterns = ['_build']
+html_theme = 'alabaster'
+html_title = 'NACHI Rail | Documentación técnica'
+html_theme_options = {'description': 'ESP32 · NACHI · riel horizontal', 'show_powered_by': False}
+master_doc = 'index'

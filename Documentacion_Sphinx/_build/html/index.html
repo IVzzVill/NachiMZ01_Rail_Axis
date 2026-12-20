@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+
+<html lang="es" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Documentación del código: NACHI Rail &#8212; NACHI Rail | Documentación técnica</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=e2bb6099"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/translations.js?v=f85f4cfb"></script>
+    <link rel="index" title="Índice" href="genindex.html" />
+    <link rel="search" title="Búsqueda" href="search.html" />
+    <link rel="next" title="Arquitectura y señales" href="arquitectura.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="documentacion-del-codigo-nachi-rail">
+<h1>Documentación del código: NACHI Rail<a class="headerlink" href="#documentacion-del-codigo-nachi-rail" title="Link to this heading">¶</a></h1>
+<p>La interfaz recibe órdenes digitales del controlador NACHI y acciona el
+motor del riel mediante una ESP32 y un puente H.</p>
+<div class="admonition important">
+<p class="admonition-title">Importante</p>
+<p>Se documenta el archivo guardado Pruebas/Nachi/NachiRail/NachiRail.ino,
+revisado el 20 de diciembre de 2026. El usuario indicó que realizó otra
+modificación relacionada con PWM, pero esa versión no se encontraba en
+la carpeta revisada. No se debe asumir que esta versión coincida con lo
+cargado en la ESP32.</p>
+</div>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">Contenido</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="arquitectura.html">Arquitectura y señales</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="arquitectura.html#flujo-de-la-orden">Flujo de la orden</a></li>
+<li class="toctree-l2"><a class="reference internal" href="arquitectura.html#asignacion-en-el-codigo-guardado">Asignación en el código guardado</a></li>
+<li class="toctree-l2"><a class="reference internal" href="arquitectura.html#protocolo-de-comandos">Protocolo de comandos</a></li>
+<li class="toctree-l2"><a class="reference internal" href="arquitectura.html#home">HOME</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="modos.html">Modos de control y bloques comentados</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="modos.html#resumen">Resumen</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modos.html#modo-guardado-posicion-por-tiempo-con-pwm">Modo guardado: posición por tiempo con PWM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modos.html#bloque-alternativo-encoder">Bloque alternativo: encoder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modos.html#procedimiento-de-cambio-para-el-programador">Procedimiento de cambio para el programador</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="referencia.html">Referencia de funciones y estado</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="referencia.html#encoder-y-posicion">Encoder y posición</a></li>
+<li class="toctree-l2"><a class="reference internal" href="referencia.html#motor-y-ordenes">Motor y órdenes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="referencia.html#variables-principales">Variables principales</a></li>
+<li class="toctree-l2"><a class="reference internal" href="referencia.html#comandos-de-diagnostico-serial">Comandos de diagnóstico serial</a></li>
+<li class="toctree-l2"><a class="reference internal" href="referencia.html#limitaciones-de-integracion">Limitaciones de integración</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="pruebas.html">Pruebas, archivos y compilación</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="pruebas.html#archivos-del-proyecto">Archivos del proyecto</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pruebas.html#arduino-ide">Arduino IDE</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pruebas.html#comprobacion-de-senales">Comprobación de señales</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pruebas.html#sphinx-generar-el-sitio-local">Sphinx: generar el sitio local</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pruebas.html#fuentes">Fuentes</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="codigo.html">Código fuente del proyecto</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="codigo.html#nachirail-ino">NachiRail.ino</a></li>
+<li class="toctree-l2"><a class="reference internal" href="codigo.html#relees-ino">Relees.ino</a></li>
+<li class="toctree-l2"><a class="reference internal" href="codigo.html#motortest-ino">MotorTest.ino</a></li>
+<li class="toctree-l2"><a class="reference internal" href="codigo.html#calibracionriel-ino">CalibracionRiel.ino</a></li>
+</ul>
+</li>
+</ul>
+</div>
+<p>El control de potencia del motor utiliza PWM. La versión guardada calcula
+las posiciones por <strong>tiempo</strong>, mientras que la función por <strong>encoder</strong> se
+encuentra comentada. El PWM no mide la posición.</p>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="#">NACHI Rail - Documentación del código</a></h1>
+
+
+
+<p class="blurb">ESP32 · NACHI · riel horizontal</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Ir a" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navegación</h3>
+<p class="caption" role="heading"><span class="caption-text">Contenido</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="arquitectura.html">Arquitectura y señales</a></li>
+<li class="toctree-l1"><a class="reference internal" href="modos.html">Modos de control y bloques comentados</a></li>
+<li class="toctree-l1"><a class="reference internal" href="referencia.html">Referencia de funciones y estado</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pruebas.html">Pruebas, archivos y compilación</a></li>
+<li class="toctree-l1"><a class="reference internal" href="codigo.html">Código fuente del proyecto</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="#">Documentation overview</a><ul>
+      <li>Next: <a href="arquitectura.html" title="próximo capítulo">Arquitectura y señales</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;.
+      
+      |
+      <a href="_sources/index.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+
+<html lang="es" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Pruebas, archivos y compilación &#8212; NACHI Rail | Documentación técnica</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=e2bb6099"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/translations.js?v=f85f4cfb"></script>
+    <link rel="index" title="Índice" href="genindex.html" />
+    <link rel="search" title="Búsqueda" href="search.html" />
+    <link rel="next" title="Código fuente del proyecto" href="codigo.html" />
+    <link rel="prev" title="Referencia de funciones y estado" href="referencia.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="pruebas-archivos-y-compilacion">
+<h1>Pruebas, archivos y compilación<a class="headerlink" href="#pruebas-archivos-y-compilacion" title="Link to this heading">¶</a></h1>
+<section id="archivos-del-proyecto">
+<h2>Archivos del proyecto<a class="headerlink" href="#archivos-del-proyecto" title="Link to this heading">¶</a></h2>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 55.0%" />
+<col style="width: 45.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Archivo relativo a la carpeta del proyecto</p></th>
+<th class="head"><p>Uso</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Pruebas/Nachi/NachiRail/NachiRail.ino</p></td>
+<td><p>Firmware integrado documentado.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Pruebas/Relees/Relees.ino</p></td>
+<td><p>Diagnóstico de A, B y STB; no manda movimiento.</p></td>
+</tr>
+<tr class="row-even"><td><p>Pruebas/Motor/MotorTest/MotorTest.ino</p></td>
+<td><p>Prueba individual del motor.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Pruebas/Calibracion/CalibracionRiel/CalibracionRiel.ino</p></td>
+<td><p>Prueba de movimiento y encoder.</p></td>
+</tr>
+<tr class="row-even"><td><p>THERIEL/THERIEL.ino</p></td>
+<td><p>Código anterior con encoder y homing.</p></td>
+</tr>
+</tbody>
+</table>
+<p>La lista de avances del README es conceptual y puede no reflejar las pruebas
+posteriores.</p>
+</section>
+<section id="arduino-ide">
+<h2>Arduino IDE<a class="headerlink" href="#arduino-ide" title="Link to this heading">¶</a></h2>
+<ol class="arabic simple">
+<li><p>Abrir el archivo .ino correspondiente.</p></li>
+<li><p>Seleccionar ESP32 Dev Module y el puerto de la placa; durante las pruebas
+se utilizó COM3, aunque el puerto puede cambiar.</p></li>
+<li><p>Compilar y cargar solo cuando el sistema esté preparado. Un reinicio
+hace que el código integrado asuma la posición física actual como cero.</p></li>
+<li><p>Para diagnóstico serial, seleccionar 115200 baudios y final de línea
+New Line.</p></li>
+</ol>
+</section>
+<section id="comprobacion-de-senales">
+<h2>Comprobación de señales<a class="headerlink" href="#comprobacion-de-senales" title="Link to this heading">¶</a></h2>
+<p>Relees.ino imprime lecturas A, B y STB de manera periódica. Para P1, con A
+inactivo, B activo y STB activo, se espera raw A=1, B=0, STB=0 y
+STB activo -&gt; P1. La aplicación integrada, en cambio, procesa la transición
+de STB y no imprime continuamente esas tres lecturas.</p>
+<p>Si el LED rojo de entrada del opto enciende pero el GPIO no cambia,
+comprobar por separado su alimentación y salida, sus conexiones y el GND
+de la ESP32. Nunca aplicar directamente la tensión industrial a un GPIO.
+Verificar alimentación de salida y niveles compatibles con 3,3 V. Los
+retornos y la polaridad del lado NACHI deben verificarse en su esquema.</p>
+</section>
+<section id="sphinx-generar-el-sitio-local">
+<h2>Sphinx: generar el sitio local<a class="headerlink" href="#sphinx-generar-el-sitio-local" title="Link to this heading">¶</a></h2>
+<p>Desde PowerShell, situarse en Documentacion_Sphinx y ejecutar:</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">python</span> <span class="n">-m</span> <span class="n">pip</span> <span class="n">install</span> <span class="n">sphinx</span>
+<span class="n">python</span> <span class="n">-m</span> <span class="n">sphinx</span> <span class="n">-b</span> <span class="n">html</span> <span class="n">-W</span> <span class="p">.</span> <span class="n">_build</span><span class="p">/</span><span class="n">html</span>
+</pre></div>
+</div>
+<p>Abrir _build/html/index.html en el navegador. El proyecto es documentación
+Sphinx estándar en archivos reStructuredText; codigo.rst incluye los
+archivos fuente existentes.</p>
+</section>
+<section id="fuentes">
+<h2>Fuentes<a class="headerlink" href="#fuentes" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>NachiRail.ino, Relees.ino y archivos de prueba de la carpeta.</p></li>
+<li><p>Manual NACHI 22281-0099-1637543894356.pdf: enseñanza de funciones,
+comprobación de pasos y selección de funciones.</p></li>
+<li><p>Manual de señales 26194090.pdf.</p></li>
+<li><p>Información y pruebas comunicadas durante el desarrollo del proyecto.</p></li>
+</ul>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">NACHI Rail - Documentación del código</a></h1>
+
+
+
+<p class="blurb">ESP32 · NACHI · riel horizontal</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Ir a" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navegación</h3>
+<p class="caption" role="heading"><span class="caption-text">Contenido</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="arquitectura.html">Arquitectura y señales</a></li>
+<li class="toctree-l1"><a class="reference internal" href="modos.html">Modos de control y bloques comentados</a></li>
+<li class="toctree-l1"><a class="reference internal" href="referencia.html">Referencia de funciones y estado</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Pruebas, archivos y compilación</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#archivos-del-proyecto">Archivos del proyecto</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#arduino-ide">Arduino IDE</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#comprobacion-de-senales">Comprobación de señales</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#sphinx-generar-el-sitio-local">Sphinx: generar el sitio local</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#fuentes">Fuentes</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="codigo.html">Código fuente del proyecto</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="referencia.html" title="capítulo anterior">Referencia de funciones y estado</a></li>
+      <li>Next: <a href="codigo.html" title="próximo capítulo">Código fuente del proyecto</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;.
+      
+      |
+      <a href="_sources/pruebas.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

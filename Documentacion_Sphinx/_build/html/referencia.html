@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+
+<html lang="es" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Referencia de funciones y estado &#8212; NACHI Rail | Documentación técnica</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=e2bb6099"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/translations.js?v=f85f4cfb"></script>
+    <link rel="index" title="Índice" href="genindex.html" />
+    <link rel="search" title="Búsqueda" href="search.html" />
+    <link rel="next" title="Pruebas, archivos y compilación" href="pruebas.html" />
+    <link rel="prev" title="Modos de control y bloques comentados" href="modos.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="referencia-de-funciones-y-estado">
+<h1>Referencia de funciones y estado<a class="headerlink" href="#referencia-de-funciones-y-estado" title="Link to this heading">¶</a></h1>
+<p>El sketch principal utiliza las funciones siguientes. Los valores y
+comportamientos descritos corresponden al archivo guardado.</p>
+<section id="encoder-y-posicion">
+<h2>Encoder y posición<a class="headerlink" href="#encoder-y-posicion" title="Link to this heading">¶</a></h2>
+<dl class="simple">
+<dt>contarPulsos()</dt><dd><p>Rutina IRAM_ATTR registrada al flanco ascendente de ENCODER_A. Suma o
+resta en posicionActual según el estado de ENCODER_B.</p>
+</dd>
+<dt>leerPosicion()</dt><dd><p>Copia el contador compartido dentro de una sección protegida por
+noInterrupts() / interrupts().</p>
+</dd>
+<dt>fijarPosicion(long p)</dt><dd><p>Asigna el contador del encoder de forma protegida.</p>
+</dd>
+<dt>distanciaDesdeCero()</dt><dd><p>Devuelve el valor absoluto del contador. En el modo guardado se usa para
+información, no para cerrar el lazo de posición.</p>
+</dd>
+<dt>limiteIzq() y limiteDer()</dt><dd><p>Devuelven verdadero si la entrada correspondiente está en LOW. Se
+muestran en imprimirEstado(); no detienen moverA().</p>
+</dd>
+</dl>
+</section>
+<section id="motor-y-ordenes">
+<h2>Motor y órdenes<a class="headerlink" href="#motor-y-ordenes" title="Link to this heading">¶</a></h2>
+<dl class="simple">
+<dt>detenerMotor()</dt><dd><p>Ejecuta analogWrite(M1PWM, 0).</p>
+</dd>
+<dt>moverManualAdelante() y moverManualAtras()</dt><dd><p>Seleccionan M1DIR HIGH para F o LOW para B y aplican MOVE_PWM. Invalidan
+homed. El movimiento permanece activo hasta recibir S u otra acción que
+lo detenga; estas funciones no comprueban los límites.</p>
+</dd>
+<dt>hacerHome()</dt><dd><p>Detiene el motor, pone contador y posicionTiempoMs a cero y marca
+homed=true. No busca una referencia física.</p>
+</dd>
+<dt>moverA(long objetivoMs)</dt><dd><p>Comprueba homed y que el objetivo esté entre 0 y P3_MS. Calcula la
+duración según la diferencia con posicionTiempoMs y aplica PWM. Al
+recibir S por serial durante el movimiento, detiene y establece
+homed=false. Al finalizar registra el objetivo estimado.</p>
+</dd>
+<dt>moverAEncoder(long objetivo)</dt><dd><p>Alternativa conservada dentro de un comentario de bloque. No se compila
+ni se llama. Incluye comparación con ticks y un timeout; su reactivación
+requiere adaptar las llamadas y verificar el comportamiento.</p>
+</dd>
+<dt>ejecutarComandoNachi()</dt><dd><p>Lee A y B, invierte los niveles activos en LOW y calcula (a &lt;&lt; 1) | b.
+Ejecuta HOME, P1, P2 o P3.</p>
+</dd>
+<dt>setup()</dt><dd><p>Configura pines, interrupción, puerto serial y posición lógica inicial.
+La ESP32 asume que la posición física es cero.</p>
+</dd>
+<dt>loop()</dt><dd><p>Detecta el flanco de activación de STB y recibe comandos seriales.
+Durante el bucle bloqueante de moverA no se supervisan nuevas órdenes
+NACHI, por lo que podrían perderse pulsos.</p>
+</dd>
+</dl>
+</section>
+<section id="variables-principales">
+<h2>Variables principales<a class="headerlink" href="#variables-principales" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>posicionTiempoMs: último objetivo temporizado estimado.</p></li>
+<li><p>posicionActual: contador del encoder, compartido con la interrupción.</p></li>
+<li><p>homed: bandera de referencia lógica, no una confirmación física.</p></li>
+<li><p>ultimoSTB: estado anterior de STB para detectar una nueva activación.</p></li>
+<li><p>MOVE_PWM: valor PWM; predeterminado en 180 en la versión guardada.</p></li>
+</ul>
+</section>
+<section id="comandos-de-diagnostico-serial">
+<h2>Comandos de diagnóstico serial<a class="headerlink" href="#comandos-de-diagnostico-serial" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>F / B: movimiento manual hacia regreso / hacia 100.</p></li>
+<li><p>S: detener. Durante moverA invalida la referencia lógica. Es un comando
+de software y no sustituye una parada independiente.</p></li>
+<li><p>Z / H: registrar cero lógico en la posición actual. H llama a hacerHome.</p></li>
+<li><p>T / STATUS: mostrar posición estimada, contador, referencia y sensores.</p></li>
+<li><p>P1 / P2 / P3: solicitar la posición temporizada correspondiente.</p></li>
+<li><p>V 180: ajustar PWM. La conversión actual usa String::toInt() y no verifica
+estrictamente que el texto sea numérico.</p></li>
+</ul>
+</section>
+<section id="limitaciones-de-integracion">
+<h2>Limitaciones de integración<a class="headerlink" href="#limitaciones-de-integracion" title="Link to this heading">¶</a></h2>
+<p>No hay señal de fin de movimiento, ocupado o falla de la ESP32 hacia el
+NACHI. DELAY[1] en el NACHI no confirma la llegada. Una pérdida de
+alimentación del motor o una parada externa pueden hacer que la posición
+estimada deje de corresponder a la realidad sin que el firmware lo detecte.
+El botón STOP del NACHI no se ha verificado como paro del riel.</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">NACHI Rail - Documentación del código</a></h1>
+
+
+
+<p class="blurb">ESP32 · NACHI · riel horizontal</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Ir a" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navegación</h3>
+<p class="caption" role="heading"><span class="caption-text">Contenido</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="arquitectura.html">Arquitectura y señales</a></li>
+<li class="toctree-l1"><a class="reference internal" href="modos.html">Modos de control y bloques comentados</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Referencia de funciones y estado</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#encoder-y-posicion">Encoder y posición</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#motor-y-ordenes">Motor y órdenes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#variables-principales">Variables principales</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#comandos-de-diagnostico-serial">Comandos de diagnóstico serial</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#limitaciones-de-integracion">Limitaciones de integración</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="pruebas.html">Pruebas, archivos y compilación</a></li>
+<li class="toctree-l1"><a class="reference internal" href="codigo.html">Código fuente del proyecto</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="modos.html" title="capítulo anterior">Modos de control y bloques comentados</a></li>
+      <li>Next: <a href="pruebas.html" title="próximo capítulo">Pruebas, archivos y compilación</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;.
+      
+      |
+      <a href="_sources/referencia.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>
